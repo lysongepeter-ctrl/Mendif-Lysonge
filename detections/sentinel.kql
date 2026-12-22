@@ -1,0 +1,15 @@
+// Microsoft Sentinel / Log Analytics example; not tested in a live workspace.
+// Requires Windows SecurityEvent data. Adjust fields and time range for your connector.
+let events = SecurityEvent
+| where TimeGenerated >= ago(1h)
+| where EventID in (4624, 4625)
+| where isnotempty(IpAddress) and IpAddress != "-"
+| project TimeGenerated, EventID, IpAddress, TargetAccount, Computer;
+let failures = events
+| where EventID == 4625
+| summarize FailedLogons=count(), LastFailure=max(TimeGenerated) by WindowStart=bin(TimeGenerated, 5m), IpAddress, TargetAccount, Computer
+| where FailedLogons >= 5;
+failures
+| join kind=inner (events | where EventID == 4624 | project SuccessTime=TimeGenerated, IpAddress, TargetAccount, Computer) on IpAddress, TargetAccount, Computer
+| where SuccessTime > LastFailure and SuccessTime <= LastFailure + 5m
+| project WindowStart, IpAddress, TargetAccount, Computer, FailedLogons, LastFailure, SuccessTime
