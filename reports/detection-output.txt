@@ -1,0 +1,2 @@
+Events reviewed: 9 | Alert groups: 1
+198.51.100.23 | jsmith | WS02 | failures: 6 | subsequent success: True
